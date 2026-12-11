@@ -227,6 +227,21 @@ Optional environment variables for troubleshooting are listed below. Restart the
 
 Scheduling, pipeline retention and long-frame diagnostics incorporate work from [recompdev/Tequila v0.1.0](https://github.com/recompdev/tequila/tree/b1bafc74a939a183e36f98b175cb277c15a50b1f) under the GNU GPL.
 
+## 8 GB VRAM / 16 GB RAM Tuner (`scripts/tuner/`)
+
+This fork includes a pre-flight tuner and post-session log analyzer tailored for **8 GB VRAM + 16 GB RAM** systems (RTX 3070 / 4060 / 5060 laptops & desktops) in [`scripts/tuner/`](scripts/tuner/):
+
+- **Smart Launcher (`scripts/tuner/run-tuner.cmd`)**: auto-detects `vodka.exe`, saves, and shader cache via `launcher-config.json` (including v0.6.2+ portable installs), verifies free RAM, pagefile size, GPU/driver, `DS4Windows`, and DLSS/Streamline/MFG runtimes, applies clean post-processing (`LARP_DEPTH_OF_FIELD=0`, `LARP_VIGNETTE=0`, `LARP_AIM_VIGNETTE=0`, `LARP_DARK_EDGES=0`, `LARP_HEAT_HAZE=0`) and v0.6.x VRAM/worker controls (`LARP_DLSS_KEEP_SR=0`, `LARP_IN_WORLD_PIPELINE_WORKERS`), and lets you choose between `balanced`, `visuals`, and `low-ram` presets (`scripts/tuner/presets/presets.json`).
+- **Log Analyzer (`scripts/tuner/analyze-last-log.cmd`)**: summarizes native FPS (overall / gameplay / heavy city), frametime percentiles (`median`, `95th`, `99th`), v0.6.x hitch diagnostics (`hitch: frame interval`, max hitch ms) and `DLSS frame generation: paused` reasons, active Frame Generation mode (`DLSS FG` / `FSR FG`), and memory/pipeline warnings (`-Markdown` supported).
+
+```powershell
+# Run pre-flight diagnostics only
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\tuner\vodka-8gb-tuner.ps1 -CheckOnly
+
+# Launch with the balanced 8 GB VRAM preset
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\tuner\vodka-8gb-tuner.ps1 -Preset balanced -ApplySettingsIni
+```
+
 ## Build from source
 
 Install Rust via rustup, Visual Studio Build Tools with the C++ x64 workload and Windows SDK, and an x64 DirectX Shader Compiler. This checkout specifies its Rust toolchain in `rust-toolchain.toml`. Set `DXC` to select a specific compiler. The launcher also needs Node.js 24, pnpm 11 and WebView2. Install NSIS for the Windows installer.

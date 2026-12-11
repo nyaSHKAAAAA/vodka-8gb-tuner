@@ -1,0 +1,53 @@
+{
+  "presets": {
+    "balanced": {
+      "label": "Balanced (60+ FPS with FG 2x)",
+      "description": "Best all-round stability and smoothness for 8 GB VRAM / 16 GB RAM laptops & desktops.",
+      "console": "series-s",
+      "resolution": "1920x1080",
+      "frameRate": 60,
+      "dlssPreset": "K",
+      "upscalerMode": "quality",
+      "shadowParticleShadows": "off",
+      "rtFastTrace": 1,
+      "streamBudget": 2600,
+      "cardBudget": 6400,
+      "preloadThreads": 4,
+      "dstorageWorkers": 4,
+      "cleanPostProcessing": true
+    },
+    "visuals": {
+      "label": "Visuals / Sharp (DLSS Ultra Quality)",
+      "description": "Sharper distant details & particle shadows while staying within 8 GB VRAM.",
+      "console": "series-s",
+      "resolution": "1920x1080",
+      "frameRate": 60,
+      "dlssPreset": "K",
+      "upscalerMode": "ultra quality",
+      "shadowParticleShadows": "on",
+      "rtFastTrace": 1,
+      "streamBudget": 2600,
+      "cardBudget": 6400,
+      "preloadThreads": 4,
+      "dstorageWorkers": 4,
+      "cleanPostProcessing": true
+    },
+    "low-ram": {
+      "label": "Low-RAM Safe (16 GB RAM with background apps)",
+      "description": "Lower streaming & preload budgets to avoid Windows memory pressure stutters.",
+      "console": "series-s",
+      "resolution": "1920x1080",
+      "frameRate": 60,
+      "dlssPreset": "K",
+      "upscalerMode": "quality",
+      "shadowParticleShadows": "off",
+      "rtFastTrace": 1,
+      "streamBudget": 2200,
+      "cardBudget": 6000,
+      "preloadThreads": 2,
+      "dstorageWorkers": 2,
+      "cleanPostProcessing": true
+    }
+  }
+}
+
