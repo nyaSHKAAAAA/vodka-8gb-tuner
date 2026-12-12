@@ -13,6 +13,8 @@ param(
     [switch]$Intro,
     [switch]$CheckOnly,
     [switch]$ApplySettingsIni,
+    [switch]$FreeRam,
+    [switch]$NoFreeRam,
     [switch]$NoAnalyze
 )
 
@@ -33,7 +35,49 @@ $presetsFile = Join-Path $scriptRoot 'presets\presets.json'
 if (-not (Test-Path $presetsFile)) {
     throw "Missing presets file: $presetsFile"
 }
-$presetsData = (Get-Content -Raw -Encoding UTF8 $presetsFile | ConvertFrom-Json).presets
+$configJson = Get-Content -Raw -Encoding UTF8 $presetsFile | ConvertFrom-Json
+$presetsData = $configJson.presets
+$ramCleanupList = if ($configJson.ramCleanupProcesses) {
+    @($configJson.ramCleanupProcesses)
+} else {
+    @('vivaldi','msedge','msedgewebview2','chrome','firefox','Telegram','Discord','steam','steamwebhelper','DS4Windows','opencode-cli','Antigravity IDE','agy','NVIDIA Overlay')
+}
+
+function Invoke-RamCleanup {
+    param([string[]]$ProcessNames)
+
+    Write-Section "Free RAM Cleanup (keeping VPN / Bluetooth / Audio)"
+    $osBefore = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
+    $freeBeforeMb = if ($osBefore) { [math]::Round($osBefore.FreePhysicalMemory / 1024) } else { 0 }
+    $totalMb = if ($osBefore) { [math]::Round($osBefore.TotalVisibleMemorySize / 1024) } else { 0 }
+    if ($osBefore) {
+        Write-Host ("  BEFORE: Used {0} MB / {1} MB (Free: {2} MB)" -f ($totalMb - $freeBeforeMb), $totalMb, $freeBeforeMb) -ForegroundColor DarkGray
+    }
+
+    $closed = New-Object System.Collections.Generic.List[string]
+    foreach ($name in $ProcessNames) {
+        $procs = Get-Process -Name $name -ErrorAction SilentlyContinue
+        if ($procs) {
+            Stop-Process -Name $name -Force -ErrorAction SilentlyContinue
+            $closed.Add($name)
+        }
+    }
+
+    if ($closed.Count -gt 0) {
+        Start-Sleep -Seconds 2
+        Write-Ok ("Closed: " + ($closed -join ', '))
+    } else {
+        Write-Ok "No listed background apps were running"
+    }
+
+    $osAfter = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
+    if ($osAfter) {
+        $freeAfterMb = [math]::Round($osAfter.FreePhysicalMemory / 1024)
+        $gainedMb = $freeAfterMb - $freeBeforeMb
+        $sign = if ($gainedMb -ge 0) { "+$gainedMb" } else { "$gainedMb" }
+        Write-Ok ("AFTER : Used {0} MB / {1} MB (Free: {2} MB, {3} MB)" -f ($totalMb - $freeAfterMb), $totalMb, $freeAfterMb, $sign)
+    }
+}
 
 # 2. Auto-detect VODKA paths (supports portable v0.6.2+ installs and AppData)
 $cfgCandidates = @()
@@ -177,6 +221,21 @@ if ($CheckOnly) {
 
 if (-not $vodkaExe -or -not $titleExe -or -not (Test-Path $titleExe)) {
     throw "Cannot launch: missing vodka.exe or game_scarlett_master.exe."
+}
+
+# 3.5 Optional RAM cleanup before launch
+$doFreeRam = $false
+if ($FreeRam) {
+    $doFreeRam = $true
+} elseif (-not $NoFreeRam -and -not $Preset) {
+    Write-Host ""
+    $ans = Read-Host "Free RAM before launch? Closes browsers/Discord/Telegram/Steam/DS4Windows/etc. [Y/n] (default: Y)"
+    if ($ans -notmatch '^[nN]') {
+        $doFreeRam = $true
+    }
+}
+if ($doFreeRam) {
+    Invoke-RamCleanup -ProcessNames $ramCleanupList
 }
 
 # 4. Choose preset if not specified

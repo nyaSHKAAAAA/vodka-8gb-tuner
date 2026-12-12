@@ -1,4 +1,20 @@
 {
+  "ramCleanupProcesses": [
+    "vivaldi",
+    "msedge",
+    "msedgewebview2",
+    "chrome",
+    "firefox",
+    "Telegram",
+    "Discord",
+    "steam",
+    "steamwebhelper",
+    "DS4Windows",
+    "opencode-cli",
+    "Antigravity IDE",
+    "agy",
+    "NVIDIA Overlay"
+  ],
   "presets": {
     "balanced": {
       "label": "Balanced (60+ FPS with FG 2x)",

@@ -231,15 +231,15 @@ Scheduling, pipeline retention and long-frame diagnostics incorporate work from 
 
 This fork includes a pre-flight tuner and post-session log analyzer tailored for **8 GB VRAM + 16 GB RAM** systems (RTX 3070 / 4060 / 5060 laptops & desktops) in [`scripts/tuner/`](scripts/tuner/):
 
-- **Smart Launcher (`scripts/tuner/run-tuner.cmd`)**: auto-detects `vodka.exe`, saves, and shader cache via `launcher-config.json` (including v0.6.2+ portable installs), verifies free RAM, pagefile size, GPU/driver, `DS4Windows`, and DLSS/Streamline/MFG runtimes, applies clean post-processing (`LARP_DEPTH_OF_FIELD=0`, `LARP_VIGNETTE=0`, `LARP_AIM_VIGNETTE=0`, `LARP_DARK_EDGES=0`, `LARP_HEAT_HAZE=0`) and v0.6.x VRAM/worker controls (`LARP_DLSS_KEEP_SR=0`, `LARP_IN_WORLD_PIPELINE_WORKERS`), and lets you choose between `balanced`, `visuals`, and `low-ram` presets (`scripts/tuner/presets/presets.json`).
+- **Smart Launcher (`scripts/tuner/run-tuner.cmd`)**: auto-detects `vodka.exe`, saves, and shader cache via `launcher-config.json` (including v0.6.2+ portable installs), verifies free RAM, pagefile size, GPU/driver, `DS4Windows`, and DLSS/Streamline/MFG runtimes, optionally frees RAM before launch (`-FreeRam` / `-NoFreeRam`, configurable `ramCleanupProcesses` in `presets.json`), applies clean post-processing (`LARP_DEPTH_OF_FIELD=0`, `LARP_VIGNETTE=0`, `LARP_AIM_VIGNETTE=0`, `LARP_DARK_EDGES=0`, `LARP_HEAT_HAZE=0`) and v0.6.x VRAM/worker controls (`LARP_DLSS_KEEP_SR=0`, `LARP_IN_WORLD_PIPELINE_WORKERS`), and lets you choose between `balanced`, `visuals`, and `low-ram` presets (`scripts/tuner/presets/presets.json`).
 - **Log Analyzer (`scripts/tuner/analyze-last-log.cmd`)**: summarizes native FPS (overall / gameplay / heavy city), frametime percentiles (`median`, `95th`, `99th`), v0.6.x hitch diagnostics (`hitch: frame interval`, max hitch ms) and `DLSS frame generation: paused` reasons, active Frame Generation mode (`DLSS FG` / `FSR FG`), and memory/pipeline warnings (`-Markdown` supported).
 
 ```powershell
 # Run pre-flight diagnostics only
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\tuner\vodka-8gb-tuner.ps1 -CheckOnly
 
-# Launch with the balanced 8 GB VRAM preset
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\tuner\vodka-8gb-tuner.ps1 -Preset balanced -ApplySettingsIni
+# Free RAM and launch with the balanced 8 GB VRAM preset
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\tuner\vodka-8gb-tuner.ps1 -Preset balanced -FreeRam -ApplySettingsIni
 ```
 
 ## Build from source
