@@ -35,14 +35,20 @@ if (-not (Test-Path $presetsFile)) {
 }
 $presetsData = (Get-Content -Raw -Encoding UTF8 $presetsFile | ConvertFrom-Json).presets
 
-# 2. Auto-detect VODKA paths
-$launcherCfgPath = Join-Path $env:APPDATA 'app.skuza.vodka\launcher-config.json'
+# 2. Auto-detect VODKA paths (supports portable v0.6.2+ installs and AppData)
+$cfgCandidates = @()
+if ($VodkaDir) { $cfgCandidates += (Join-Path $VodkaDir 'launcher-config.json') }
+$cfgCandidates += (Join-Path $scriptRoot 'launcher-config.json')
+$cfgCandidates += (Join-Path (Split-Path -Parent $scriptRoot) 'launcher-config.json')
+$cfgCandidates += (Join-Path $env:APPDATA 'app.skuza.vodka\launcher-config.json')
+$launcherCfgPath = $cfgCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+
 $gameDir = $null
 $dataDir = $null
 $cacheDir = $null
 $vodkaExe = $null
 
-if (Test-Path $launcherCfgPath) {
+if ($launcherCfgPath) {
     try {
         $cfg = Get-Content -Raw -Encoding UTF8 $launcherCfgPath | ConvertFrom-Json
         if ($cfg.paths.gameDir)  { $gameDir  = $cfg.paths.gameDir }
@@ -224,6 +230,18 @@ $env:LARP_DLSS_PRESET = $pCfg.dlssPreset
 $env:LARP_PRELOAD_THREADS = "$($pCfg.preloadThreads)"
 $env:LARP_DSTORAGE_WORKERS = "$($pCfg.dstorageWorkers)"
 $env:LARP_RT_FAST_TRACE = "$($pCfg.rtFastTrace)"
+if ($null -ne $pCfg.inWorldPipelineWorkers) {
+    $env:LARP_IN_WORLD_PIPELINE_WORKERS = "$($pCfg.inWorldPipelineWorkers)"
+}
+if ($null -ne $pCfg.dlssKeepSr) {
+    $env:LARP_DLSS_KEEP_SR = "$($pCfg.dlssKeepSr)"
+}
+if ($null -ne $pCfg.rrPrewarmSr) {
+    $env:LARP_RR_PREWARM_SR = "$($pCfg.rrPrewarmSr)"
+}
+if ($pCfg.pipelineBanner) {
+    $env:LARP_PIPELINE_BANNER = "$($pCfg.pipelineBanner)"
+}
 $env:LARP_TRAINER = '1'
 if (-not (Get-Process -Name 'DS4Windows' -ErrorAction SilentlyContinue)) {
     $env:LARP_DUALSENSE = '1'
@@ -253,7 +271,7 @@ if (-not $Intro) { $argsList += '-skipToIIS' }
 
 Write-Section "Launching VODKA [$Preset]"
 Write-Host "  Console: $($pCfg.console) | Res: $($pCfg.resolution) | DLSS Preset $($pCfg.dlssPreset) | RT_FAST_TRACE=$($pCfg.rtFastTrace)"
-Write-Host "  Budgets: stream=$($pCfg.streamBudget) MB, card=$($pCfg.cardBudget) MB"
+Write-Host "  Budgets: stream=$($pCfg.streamBudget) MB, card=$($pCfg.cardBudget) MB | in-world workers=$($pCfg.inWorldPipelineWorkers) | DLSS_KEEP_SR=$($pCfg.dlssKeepSr)"
 Write-Host "  Log:     $logFile"
 
 Set-Location $VodkaDir

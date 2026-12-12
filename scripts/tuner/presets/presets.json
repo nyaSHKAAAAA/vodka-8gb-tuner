@@ -14,6 +14,9 @@
       "cardBudget": 6400,
       "preloadThreads": 4,
       "dstorageWorkers": 4,
+      "inWorldPipelineWorkers": 2,
+      "dlssKeepSr": 0,
+      "rrPrewarmSr": 0,
       "cleanPostProcessing": true
     },
     "visuals": {
@@ -30,6 +33,9 @@
       "cardBudget": 6400,
       "preloadThreads": 4,
       "dstorageWorkers": 4,
+      "inWorldPipelineWorkers": 2,
+      "dlssKeepSr": 0,
+      "rrPrewarmSr": 0,
       "cleanPostProcessing": true
     },
     "low-ram": {
@@ -46,6 +52,9 @@
       "cardBudget": 6000,
       "preloadThreads": 2,
       "dstorageWorkers": 2,
+      "inWorldPipelineWorkers": 1,
+      "dlssKeepSr": 0,
+      "rrPrewarmSr": 0,
       "cleanPostProcessing": true
     }
   }

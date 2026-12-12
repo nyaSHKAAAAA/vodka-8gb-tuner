@@ -12,8 +12,12 @@ $ErrorActionPreference = 'Stop'
 # Auto-detect latest play*.log if not provided
 if (-not $LogPath) {
     $searchDirs = @()
-    $launcherCfgPath = Join-Path $env:APPDATA 'app.skuza.vodka\launcher-config.json'
-    if (Test-Path $launcherCfgPath) {
+    $cfgCandidates = @(
+        (Join-Path $PSScriptRoot 'launcher-config.json'),
+        (Join-Path (Split-Path -Parent $PSScriptRoot) 'launcher-config.json'),
+        (Join-Path $env:APPDATA 'app.skuza.vodka\launcher-config.json')
+    )
+    foreach ($launcherCfgPath in ($cfgCandidates | Where-Object { Test-Path $_ })) {
         try {
             $cfg = Get-Content -Raw -Encoding UTF8 $launcherCfgPath | ConvertFrom-Json
             if ($cfg.paths.larpExe) {
@@ -71,6 +75,9 @@ $lowMemWarns = 0
 $streamlineOoo = 0
 $droppedPipelines = 0
 $unknownSettings = 0
+$hitchDts = New-Object System.Collections.Generic.List[double]
+$dlssFgPauses = @{}
+$dlssFgPauseTotal = 0
 
 foreach ($l in $lines) {
     if ($l -match 'larp_gpu::host:\s+(\d+\.\d+)\s+fps,\s+(\d+\.\d+)\s+ms/frame.*,\s+(\d+)\s+draws/frame;\s+dropped per frame:\s+(\d+)') {
@@ -85,6 +92,17 @@ foreach ($l in $lines) {
         $medians.Add([double]$matches[1])
         $p95s.Add([double]$matches[2])
         $p99s.Add([double]$matches[3])
+    } elseif ($l -match 'hitch: frame interval exceeded threshold') {
+        if ($l -match 'dt_ms=(\d+\.\d+)') {
+            $hitchDts.Add([double]$matches[1])
+        } else {
+            $hitchDts.Add(0.0)
+        }
+    } elseif ($l -match 'DLSS frame generation: paused for frame') {
+        $dlssFgPauseTotal++
+        $reason = if ($l -match 'reason="([^"]+)"') { $matches[1] } elseif ($l -match 'reason=([^\s,]+)') { $matches[1] } else { 'unknown' }
+        if (-not $dlssFgPauses.ContainsKey($reason)) { $dlssFgPauses[$reason] = 0 }
+        $dlssFgPauses[$reason]++
     } elseif ($l -match 'larp_gpu::dlssfg:.*status=0x([0-9a-fA-F]+)') {
         $dlssFgSamples++
         if ($matches[1] -eq '0') { $dlssFgOk++ }
@@ -116,6 +134,20 @@ $sHeavy = Get-Stats $heavyCityFps
 $sMed   = Get-Stats $medians
 $sP95   = Get-Stats $p95s
 $sP99   = Get-Stats $p99s
+$sHitch = Get-Stats $hitchDts
+
+$hitchSummary = if ($sHitch.Count -gt 0) {
+    "$($sHitch.Count) events (avg $($sHitch.Avg) ms / max $($sHitch.Max) ms)"
+} else {
+    "0 events"
+}
+
+$fgPauseSummary = if ($dlssFgPauseTotal -gt 0) {
+    $topReasons = ($dlssFgPauses.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 3 | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join ', '
+    "$dlssFgPauseTotal ($topReasons)"
+} else {
+    "0"
+}
 
 $fgStatus = if ($dlssFgSamples -gt 0) {
     "DLSS FG ($dlssFgOk / $dlssFgSamples healthy samples)"
@@ -135,6 +167,8 @@ if ($Markdown) {
     Write-Output "| Native FPS (heavy city >=4500 draws, n=$($sHeavy.Count)) | avg **$($sHeavy.Avg)** (~$([math]::Round($sHeavy.Avg*2,0)) w/ FG 2x) |"
     Write-Output "| Frametime (avg median / 95th / 99th) | $($sMed.Avg) ms / $($sP95.Avg) ms / $($sP99.Avg) ms |"
     Write-Output "| Frame Generation | $fgStatus |"
+    Write-Output "| Long-frame hitches (v0.6+) | $hitchSummary |"
+    Write-Output "| DLSS FG pauses (v0.6+) | $fgPauseSummary |"
     Write-Output "| Warnings (low RAM / FG OOO / dropped pipelines) | $lowMemWarns / $streamlineOoo / $droppedPipelines |"
 } else {
     Write-Host ""
@@ -152,5 +186,6 @@ if ($Markdown) {
         Write-Host "  Frametime avg:     median $($sMed.Avg) ms | 95th $($sP95.Avg) ms | 99th $($sP99.Avg) ms"
     }
     Write-Host "  Frame Generation:  $fgStatus"
+    Write-Host "  Hitches (v0.6+):   $hitchSummary | DLSS FG pauses: $fgPauseSummary"
     Write-Host "  Health counters:   low-RAM=$lowMemWarns | FG-out-of-order=$streamlineOoo | dropped-pipelines=$droppedPipelines | unknown-ini-keys=$unknownSettings"
 }
