@@ -194,9 +194,11 @@ if ($VodkaDir) {
     $dlssDll = Join-Path $VodkaDir 'dlss\nvngx_dlss.dll'
     $mfgDll  = Join-Path $VodkaDir 'mfg\MFGUnlocker.dll'
     $slDll   = Join-Path $VodkaDir 'streamline\sl.dlss_g.dll'
+    $shaderDir = Join-Path $VodkaDir 'shader-replace'
     if (Test-Path $dlssDll) { Write-Ok "DLSS runtime found" } else { Write-Warn "Missing dlss\nvngx_dlss.dll" }
     if (Test-Path $mfgDll)  { Write-Ok "MFGUnlocker found" }  else { Write-Warn "Missing mfg\MFGUnlocker.dll" }
     if (Test-Path $slDll)   { Write-Ok "Streamline DLSS-G found" } else { Write-Warn "Missing streamline\sl.dlss_g.dll" }
+    if (Test-Path $shaderDir) { Write-Ok "shader-replace folder found" } else { Write-Warn "Missing shader-replace folder beside vodka.exe" }
 }
 
 # settings.ini health check
@@ -291,6 +293,9 @@ $env:LARP_DSTORAGE_WORKERS = "$($pCfg.dstorageWorkers)"
 $env:LARP_RT_FAST_TRACE = "$($pCfg.rtFastTrace)"
 if ($null -ne $pCfg.inWorldPipelineWorkers) {
     $env:LARP_IN_WORLD_PIPELINE_WORKERS = "$($pCfg.inWorldPipelineWorkers)"
+}
+if ($null -ne $pCfg.hostRamFloorMb) {
+    $env:LARP_HOST_RAM_FLOOR_MB = "$($pCfg.hostRamFloorMb)"
 }
 if ($null -ne $pCfg.dlssKeepSr) {
     $env:LARP_DLSS_KEEP_SR = "$($pCfg.dlssKeepSr)"

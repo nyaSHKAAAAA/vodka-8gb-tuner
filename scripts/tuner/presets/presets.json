@@ -69,6 +69,7 @@
       "preloadThreads": 2,
       "dstorageWorkers": 2,
       "inWorldPipelineWorkers": 1,
+      "hostRamFloorMb": 768,
       "dlssKeepSr": 0,
       "rrPrewarmSr": 0,
       "cleanPostProcessing": true

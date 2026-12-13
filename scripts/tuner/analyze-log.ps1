@@ -76,8 +76,13 @@ $streamlineOoo = 0
 $droppedPipelines = 0
 $unknownSettings = 0
 $hitchDts = New-Object System.Collections.Generic.List[double]
+$hitchCopyMs = New-Object System.Collections.Generic.List[double]
 $dlssFgPauses = @{}
 $dlssFgPauseTotal = 0
+$maxVramMb = 0
+$maxVramLvl = 0
+$maxNoRoom = 0
+$slOverBudget = 0
 
 foreach ($l in $lines) {
     if ($l -match 'larp_gpu::host:\s+(\d+\.\d+)\s+fps,\s+(\d+\.\d+)\s+ms/frame.*,\s+(\d+)\s+draws/frame;\s+dropped per frame:\s+(\d+)') {
@@ -98,6 +103,14 @@ foreach ($l in $lines) {
         } else {
             $hitchDts.Add(0.0)
         }
+        if ($l -match 'copies_ms=(\d+\.\d+)') {
+            $hitchCopyMs.Add([double]$matches[1])
+        }
+    } elseif ($l -match 'card_mb=(\d+).*no_room=(\d+).*level=(\d+)') {
+        $cm = [int]$matches[1]; $nr = [int]$matches[2]; $lv = [int]$matches[3]
+        if ($cm -gt $maxVramMb)  { $maxVramMb = $cm }
+        if ($nr -gt $maxNoRoom)  { $maxNoRoom = $nr }
+        if ($lv -gt $maxVramLvl) { $maxVramLvl = $lv }
     } elseif ($l -match 'DLSS frame generation: paused for frame') {
         $dlssFgPauseTotal++
         $reason = if ($l -match 'reason="([^"]+)"') { $matches[1] } elseif ($l -match 'reason=([^\s,]+)') { $matches[1] } else { 'unknown' }
@@ -112,9 +125,10 @@ foreach ($l in $lines) {
         $streamlineNotSetUp = $true
     }
 
-    if ($l -match 'low Windows memory headroom') { $lowMemWarns++ }
-    if ($l -match 'Out of order frame')          { $streamlineOoo++ }
-    if ($l -match 'unknown key `')               { $unknownSettings++ }
+    if ($l -match 'manageVRAM.*more than allowed') { $slOverBudget++ }
+    if ($l -match 'low Windows memory headroom')   { $lowMemWarns++ }
+    if ($l -match 'Out of order frame')            { $streamlineOoo++ }
+    if ($l -match 'unknown key `')                 { $unknownSettings++ }
 }
 
 function Get-Stats($list) {
@@ -135,11 +149,19 @@ $sMed   = Get-Stats $medians
 $sP95   = Get-Stats $p95s
 $sP99   = Get-Stats $p99s
 $sHitch = Get-Stats $hitchDts
+$sCopy  = Get-Stats $hitchCopyMs
 
 $hitchSummary = if ($sHitch.Count -gt 0) {
-    "$($sHitch.Count) events (avg $($sHitch.Avg) ms / max $($sHitch.Max) ms)"
+    $copyPart = if ($sCopy.Count -gt 0) { ", copies avg $($sCopy.Avg) ms / max $($sCopy.Max) ms" } else { "" }
+    "$($sHitch.Count) events (avg $($sHitch.Avg) ms / max $($sHitch.Max) ms$copyPart)"
 } else {
     "0 events"
+}
+
+$vramSummary = if ($maxVramMb -gt 0) {
+    "peak $maxVramMb MB | max pressure lvl=$maxVramLvl | no_room=$maxNoRoom | Streamline over-budget=$slOverBudget"
+} else {
+    "N/A"
 }
 
 $fgPauseSummary = if ($dlssFgPauseTotal -gt 0) {
@@ -167,6 +189,7 @@ if ($Markdown) {
     Write-Output "| Native FPS (heavy city >=4500 draws, n=$($sHeavy.Count)) | avg **$($sHeavy.Avg)** (~$([math]::Round($sHeavy.Avg*2,0)) w/ FG 2x) |"
     Write-Output "| Frametime (avg median / 95th / 99th) | $($sMed.Avg) ms / $($sP95.Avg) ms / $($sP99.Avg) ms |"
     Write-Output "| Frame Generation | $fgStatus |"
+    Write-Output "| VRAM health | $vramSummary |"
     Write-Output "| Long-frame hitches (v0.6+) | $hitchSummary |"
     Write-Output "| DLSS FG pauses (v0.6+) | $fgPauseSummary |"
     Write-Output "| Warnings (low RAM / FG OOO / dropped pipelines) | $lowMemWarns / $streamlineOoo / $droppedPipelines |"
@@ -186,6 +209,7 @@ if ($Markdown) {
         Write-Host "  Frametime avg:     median $($sMed.Avg) ms | 95th $($sP95.Avg) ms | 99th $($sP99.Avg) ms"
     }
     Write-Host "  Frame Generation:  $fgStatus"
+    Write-Host "  VRAM health:       $vramSummary"
     Write-Host "  Hitches (v0.6+):   $hitchSummary | DLSS FG pauses: $fgPauseSummary"
     Write-Host "  Health counters:   low-RAM=$lowMemWarns | FG-out-of-order=$streamlineOoo | dropped-pipelines=$droppedPipelines | unknown-ini-keys=$unknownSettings"
 }
