@@ -194,10 +194,18 @@ if ($VodkaDir) {
     $dlssDll = Join-Path $VodkaDir 'dlss\nvngx_dlss.dll'
     $mfgDll  = Join-Path $VodkaDir 'mfg\MFGUnlocker.dll'
     $slDll   = Join-Path $VodkaDir 'streamline\sl.dlss_g.dll'
+    $xessDll = Join-Path $VodkaDir 'xess\libxess.dll'
+    $xefgDll = Join-Path $VodkaDir 'xess\libxess_fg.dll'
+    $xellDll = Join-Path $VodkaDir 'xess\libxell.dll'
     $shaderDir = Join-Path $VodkaDir 'shader-replace'
     if (Test-Path $dlssDll) { Write-Ok "DLSS runtime found" } else { Write-Warn "Missing dlss\nvngx_dlss.dll" }
     if (Test-Path $mfgDll)  { Write-Ok "MFGUnlocker found" }  else { Write-Warn "Missing mfg\MFGUnlocker.dll" }
     if (Test-Path $slDll)   { Write-Ok "Streamline DLSS-G found" } else { Write-Warn "Missing streamline\sl.dlss_g.dll" }
+    if ((Test-Path $xefgDll) -and (Test-Path $xellDll)) {
+        Write-Ok "Intel XeSS + XeSS-FG runtime found"
+    } elseif (Test-Path $xessDll) {
+        Write-Ok "Intel XeSS upscaler runtime found"
+    }
     if (Test-Path $shaderDir) { Write-Ok "shader-replace folder found" } else { Write-Warn "Missing shader-replace folder beside vodka.exe" }
 }
 
@@ -285,6 +293,8 @@ $env:LARP_STREAMLINE_DIR = Join-Path $VodkaDir 'streamline'
 $mfgPath = Join-Path $VodkaDir 'mfg\MFGUnlocker.dll'
 if (Test-Path $mfgPath) { $env:LARP_MFG_UNLOCKER = $mfgPath }
 $env:LARP_FSR_PATH = Join-Path $VodkaDir 'fsr'
+$xessDir = Join-Path $VodkaDir 'xess'
+if (Test-Path $xessDir) { $env:LARP_XESS_PATH = $xessDir }
 $env:LARP_RESOLUTION = $pCfg.resolution
 $env:LARP_FRAME_RATE = "$($pCfg.frameRate)"
 $env:LARP_DLSS_PRESET = $pCfg.dlssPreset
@@ -305,6 +315,18 @@ if ($null -ne $pCfg.rrPrewarmSr) {
 }
 if ($pCfg.pipelineBanner) {
     $env:LARP_PIPELINE_BANNER = "$($pCfg.pipelineBanner)"
+}
+if ($null -ne $pCfg.recordPriority) {
+    $env:LARP_RECORD_PRIORITY = "$($pCfg.recordPriority)"
+}
+if ($null -ne $pCfg.textureAtCache) {
+    $env:LARP_TEXTURE_AT_CACHE = "$($pCfg.textureAtCache)"
+}
+if ($null -ne $pCfg.copySlab) {
+    $env:LARP_COPY_SLAB = "$($pCfg.copySlab)"
+}
+if ($null -ne $pCfg.sunTilePack) {
+    $env:LARP_SUN_TILE_PACK = "$($pCfg.sunTilePack)"
 }
 $env:LARP_TRAINER = '1'
 if (-not (Get-Process -Name 'DS4Windows' -ErrorAction SilentlyContinue)) {
@@ -336,6 +358,9 @@ if (-not $Intro) { $argsList += '-skipToIIS' }
 Write-Section "Launching VODKA [$Preset]"
 Write-Host "  Console: $($pCfg.console) | Res: $($pCfg.resolution) | DLSS Preset $($pCfg.dlssPreset) | RT_FAST_TRACE=$($pCfg.rtFastTrace)"
 Write-Host "  Budgets: stream=$($pCfg.streamBudget) MB, card=$($pCfg.cardBudget) MB | in-world workers=$($pCfg.inWorldPipelineWorkers) | DLSS_KEEP_SR=$($pCfg.dlssKeepSr)"
+if ($null -ne $pCfg.recordPriority -or $null -ne $pCfg.textureAtCache) {
+    Write-Host "  v0.7.1:  RECORD_PRIORITY=$($pCfg.recordPriority) | TEXTURE_AT_CACHE=$($pCfg.textureAtCache)"
+}
 Write-Host "  Log:     $logFile"
 
 Set-Location $VodkaDir

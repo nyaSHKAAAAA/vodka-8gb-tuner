@@ -33,6 +33,8 @@
       "inWorldPipelineWorkers": 2,
       "dlssKeepSr": 0,
       "rrPrewarmSr": 0,
+      "recordPriority": 1,
+      "textureAtCache": 1,
       "cleanPostProcessing": true
     },
     "visuals": {
@@ -52,6 +54,8 @@
       "inWorldPipelineWorkers": 2,
       "dlssKeepSr": 0,
       "rrPrewarmSr": 0,
+      "recordPriority": 1,
+      "textureAtCache": 1,
       "cleanPostProcessing": true
     },
     "low-ram": {
@@ -72,6 +76,8 @@
       "hostRamFloorMb": 768,
       "dlssKeepSr": 0,
       "rrPrewarmSr": 0,
+      "recordPriority": 1,
+      "textureAtCache": 1,
       "cleanPostProcessing": true
     }
   }

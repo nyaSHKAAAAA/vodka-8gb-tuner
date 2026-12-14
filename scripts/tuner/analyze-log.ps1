@@ -70,6 +70,9 @@ $p99s = New-Object System.Collections.Generic.List[double]
 $dlssFgSamples = 0
 $dlssFgOk = 0
 $fsrFgActive = $false
+$xessFgActive = $false
+$xessFgFailed = 0
+$xessFgLastStats = ''
 $streamlineNotSetUp = $false
 $lowMemWarns = 0
 $streamlineOoo = 0
@@ -121,6 +124,13 @@ foreach ($l in $lines) {
         if ($matches[1] -eq '0') { $dlssFgOk++ }
     } elseif ($l -match 'FSR frame generation: on') {
         $fsrFgActive = $true
+    } elseif ($l -match 'XeSS frame generation:\s+(?:generating|its swap chain presents)') {
+        $xessFgActive = $true
+    } elseif ($l -match 'XeSS frame generation:\s+(\d+\.\d+ presents a second,\s+\d+\.\d+ pictures shown.*)') {
+        $xessFgActive = $true
+        $xessFgLastStats = $matches[1]
+    } elseif ($l -match 'XeSS frame generation:\s+generating failed') {
+        $xessFgFailed++
     } elseif ($l -match 'Streamline is not set up') {
         $streamlineNotSetUp = $true
     }
@@ -171,7 +181,11 @@ $fgPauseSummary = if ($dlssFgPauseTotal -gt 0) {
     "0"
 }
 
-$fgStatus = if ($dlssFgSamples -gt 0) {
+$fgStatus = if ($xessFgActive) {
+    $extra = if ($xessFgLastStats) { " ($xessFgLastStats)" } else { "" }
+    $failPart = if ($xessFgFailed -gt 0) { " [failed frames: $xessFgFailed]" } else { "" }
+    "XeSS FG$extra$failPart"
+} elseif ($dlssFgSamples -gt 0) {
     "DLSS FG ($dlssFgOk / $dlssFgSamples healthy samples)"
 } elseif ($fsrFgActive) {
     if ($streamlineNotSetUp) { "FSR FG 2x (fallback: Streamline not initialized at startup)" } else { "FSR FG 2x" }
